@@ -109,8 +109,9 @@ function writeAnalysis_(ss, d) {
       return '=IFERROR(ROUND(AVERAGEIFS(' + col + ',' + A + ',' + cut + (extra || "") + '),0),"-")';
     };
     const ar = ',' + B + ',"아침"', er = ',' + B + ',"저녁"';
-    sh.getRange(r, 1, 1, 10).setFormulas([[
-      p[0], p[1],
+    sh.getRange(r, 1).setValue(p[0]);
+    sh.getRange(r, 2, 1, 9).setFormulas([[
+      p[1],
       '=COUNTIFS(' + A + ',' + cut + ')',
       avg(C), avg(D), avg(C, ar), avg(D, ar), avg(C, er), avg(D, er),
       '=IFERROR(COUNTIFS(' + A + ',' + cut + ',' + C + ',"<135",' + D + ',"<85")/COUNTIFS(' + A + ',' + cut + '),"-")'
@@ -139,7 +140,8 @@ function writeAnalysis_(ss, d) {
   ];
   stages.forEach(function (st, i) {
     const r = 12 + i;
-    sh.getRange(r, 1, 1, 3).setFormulas([[st[0], '=SUMPRODUCT(' + st[1] + ')', '=IFERROR(B' + r + '/SUM($B$12:$B$17),"-")']]);
+    sh.getRange(r, 1).setValue(st[0]);
+    sh.getRange(r, 2, 1, 2).setFormulas([['=SUMPRODUCT(' + st[1] + ')', '=IFERROR(B' + r + '/SUM($B$12:$B$17),"-")']]);
     sh.getRange(r, 3).setNumberFormat("0%");
   });
 
@@ -153,8 +155,8 @@ function writeAnalysis_(ss, d) {
     sh.getRange(r, 1, 1, 5).setFormulas([[
       wk,
       '=COUNTIFS(' + w + ')',
-      '=IFERROR(ROUND(AVERAGEIFS(' + C + ',' + w + '),0),NA())',
-      '=IFERROR(ROUND(AVERAGEIFS(' + D + ',' + w + '),0),NA())',
+      '=IFERROR(ROUND(AVERAGEIFS(' + C + ',' + w + '),0),"")',
+      '=IFERROR(ROUND(AVERAGEIFS(' + D + ',' + w + '),0),"")',
       '=IFERROR(COUNTIFS(' + w + ',' + C + ',"<135",' + D + ',"<85")/COUNTIFS(' + w + '),"-")'
     ]]);
   }
@@ -170,8 +172,8 @@ function writeAnalysis_(ss, d) {
   rows.forEach(function (name, i) {
     const r = 34 + i, all = name === "전체";
     const nm = all ? '' : ',' + LC + ',$A' + r;
-    sh.getRange(r, 1, 1, 4).setFormulas([[
-      name,
+    sh.getRange(r, 1).setValue(name);
+    sh.getRange(r, 2, 1, 3).setFormulas([[
       '=COUNTIFS(' + LA + ',">="&(TODAY()-30),' + LD + ',"O"' + nm + ')',
       '=COUNTIFS(' + LA + ',">="&(TODAY()-30)' + nm + ')',
       '=IFERROR(B' + r + '/C' + r + ',"-")'
@@ -183,10 +185,11 @@ function writeAnalysis_(ss, d) {
   const wr = 34 + rows.length + 1;
   head(wr, 1, ["체중", "값"]);
   const WB = "'체중'!$B$2:$B$500";
-  sh.getRange(wr + 1, 1, 3, 2).setFormulas([
-    ["최근 체중(kg)", "=IFERROR('체중'!$B$2,\"-\")"],
-    ["첫 기록(kg)", "=IFERROR(INDEX(" + WB + ",COUNT(" + WB + ")),\"-\")"],
-    ["변화(kg)", "=IFERROR(ROUND(B" + (wr + 1) + "-B" + (wr + 2) + ",1),\"-\")"]
+  sh.getRange(wr + 1, 1, 3, 1).setValues([["최근 체중(kg)"], ["첫 기록(kg)"], ["변화(kg)"]]);
+  sh.getRange(wr + 1, 2, 3, 1).setFormulas([
+    ["=IFERROR('체중'!$B$2,\"-\")"],
+    ["=IFERROR(INDEX(" + WB + ",COUNT(" + WB + ")),\"-\")"],
+    ["=IFERROR(ROUND(B" + (wr + 1) + "-B" + (wr + 2) + ",1),\"-\")"]
   ]);
 
   // 차트용 일별 평균 (최근 30일)
@@ -212,14 +215,14 @@ function writeAnalysis_(ss, d) {
     .setOption("pointSize", 4)
     .setOption("legend", { position: "bottom" })
     .setOption("series", { 2: { lineDashStyle: [4, 4], pointSize: 0 }, 3: { lineDashStyle: [4, 4], pointSize: 0 } })
-    .setPosition(37, 1, 0, 0).setOption("width", 640).setOption("height", 320).build();
+    .setPosition(wr + 6, 1, 0, 0).setOption("width", 640).setOption("height", 320).build();
   sh.insertChart(line);
   const wk = sh.newChart().setChartType(Charts.ChartType.COLUMN)
     .addRange(sh.getRange("A19:A31")).addRange(sh.getRange("C19:D31"))
     .setNumHeaders(1)
     .setOption("title", "주별 평균 혈압 (최근 12주)")
     .setOption("legend", { position: "bottom" })
-    .setPosition(55, 1, 0, 0).setOption("width", 640).setOption("height", 320).build();
+    .setPosition(wr + 24, 1, 0, 0).setOption("width", 640).setOption("height", 320).build();
   sh.insertChart(wk);
 
   sh.setColumnWidth(1, 150);
