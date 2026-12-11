@@ -1,4 +1,6 @@
-import { internalQuery, internalAction } from "./_generated/server";
+import { internalQuery, internalAction, action } from "./_generated/server";
+import { v } from "convex/values";
+import { roleOf } from "./roles";
 import { makeFunctionReference } from "convex/server";
 
 // 전체 데이터 덤프 (내부 전용: 접속 코드 없이 서버에서만 호출)
@@ -46,5 +48,16 @@ export const toDrive = internalAction({
     console.log("drive backup:", res.status, text.slice(0, 200));
     if (!res.ok || !text.includes('"ok":true')) throw new Error("백업 실패: " + res.status + " " + text.slice(0, 200));
     return { ok: true };
+  },
+});
+
+const toDriveRef = makeFunctionReference<"action", Record<string, never>, { ok: boolean; reason?: string }>("backup:toDrive");
+
+// 앱의 "지금 드라이브에 저장" 버튼 — 기록 코드가 맞을 때만 실행
+export const now = action({
+  args: { code: v.string() },
+  handler: async (ctx, { code }): Promise<{ ok: boolean; reason?: string }> => {
+    if (roleOf(code) !== "edit") throw new Error("권한이 없습니다");
+    return await ctx.runAction(toDriveRef as any, {});
   },
 });

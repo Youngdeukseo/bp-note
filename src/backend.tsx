@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import { addDays, todayStr, weekStart, type Check, type Med, type MedLog, type Reading, type Slot, type Weight } from "./bp";
 import type { Plan, PlanDay } from "./meals";
@@ -28,6 +28,7 @@ interface Backend {
   saveMed: (m: NewMed) => Promise<void>;
   removeMed: (id: string) => Promise<void>;
   setMedLog: (date: string, medId: string, slot: Slot, taken: boolean) => Promise<void>;
+  backupNow?: () => Promise<void>; // 클라우드 모드에서만
   logout?: () => void;
 }
 
@@ -145,6 +146,8 @@ const setMedLogRef = makeFunctionReference<
   null
 >("extra:setMedLog");
 
+const backupNowRef = makeFunctionReference<"action", { code: string }, { ok: boolean; reason?: string }>("backup:now");
+
 const CODE_KEY = "bp.code";
 
 export function CloudBackend({ children }: { children: ReactNode }) {
@@ -161,6 +164,7 @@ export function CloudBackend({ children }: { children: ReactNode }) {
   const saveMedM = useMutation(saveMedRef);
   const removeMedM = useMutation(removeMedRef);
   const setMedLogM = useMutation(setMedLogRef);
+  const backupNowA = useAction(backupNowRef);
 
   const logout = useCallback(() => {
     localStorage.removeItem(CODE_KEY);
@@ -188,9 +192,13 @@ export function CloudBackend({ children }: { children: ReactNode }) {
       saveMed: async (m) => void (await saveMedM(clean({ code, ...m }))),
       removeMed: async (id) => void (await removeMedM({ code, id })),
       setMedLog: async (date, medId, slot, taken) => void (await setMedLogM({ code, date, medId, slot, taken })),
+      backupNow: async () => {
+        const r = await backupNowA({ code });
+        if (!r.ok) throw new Error(r.reason === "not-configured" ? "드라이브 백업이 설정되지 않았어요" : "저장하지 못했어요");
+      },
       logout,
     };
-  }, [data, extra, code, saveM, removeM, saveWM, removeWM, savePlanM, setCheckM, saveMedM, removeMedM, setMedLogM, logout]);
+  }, [data, extra, code, backupNowA, saveM, removeM, saveWM, removeWM, savePlanM, setCheckM, saveMedM, removeMedM, setMedLogM, logout]);
 
   if (!code || data === null) {
     return (
