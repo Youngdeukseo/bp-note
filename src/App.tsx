@@ -7,6 +7,7 @@ import TrendTab from "./TrendTab";
 import MedsTab, { MedCheckCard } from "./MedsTab";
 import ReportTab from "./ReportTab";
 import ReminderCard from "./ReminderCard";
+import HealthImportCard from "./HealthImportCard";
 import { syncRemind } from "./notify";
 import {
   SLOT_LABEL,
@@ -495,7 +496,12 @@ function MoreTab() {
         </>
       )}
       {sub === "report" && <ReportTab />}
-      {sub === "history" && <HistoryTab />}
+      {sub === "history" && (
+        <>
+          <HealthImportCard />
+          <HistoryTab />
+        </>
+      )}
     </>
   );
 }
