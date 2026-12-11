@@ -7,6 +7,7 @@ import ReportTab from "./ReportTab";
 import ReminderCard from "./ReminderCard";
 import HealthImportCard from "./HealthImportCard";
 import BackupNowCard from "./BackupNowCard";
+import StageCard from "./StageCard";
 import { syncRemind } from "./notify";
 import {
   SLOT_LABEL,
@@ -102,6 +103,7 @@ function TodayTab() {
           쉰 뒤 다시 재고, 계속 높으면 병원에 연락하세요.
         </div>
       )}
+      <StageCard />
       <div className="date-title">{fmtDate(today)}</div>
       <SlotCard slot="morning" date={today} />
       <SlotCard slot="evening" date={today} />
