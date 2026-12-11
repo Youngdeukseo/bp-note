@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useBackend } from "./backend";
 import { Seg, StageChip } from "./ui";
-import MealsTab from "./MealsTab";
-import ShoppingTab from "./ShoppingTab";
 import TrendTab from "./TrendTab";
 import MedsTab, { MedCheckCard } from "./MedsTab";
 import ReportTab from "./ReportTab";
@@ -25,7 +23,7 @@ import {
   type Weight,
 } from "./bp";
 
-type Tab = "today" | "meals" | "shop" | "trend" | "more";
+type Tab = "today" | "trend" | "meds" | "report" | "history";
 
 export default function App() {
   const { role, mode } = useBackend();
@@ -46,20 +44,30 @@ export default function App() {
 
       <main>
         {tab === "today" && <TodayTab />}
-        {tab === "meals" && <MealsTab />}
-        {tab === "shop" && <ShoppingTab />}
         {tab === "trend" && <TrendTab />}
-        {tab === "more" && <MoreTab />}
+        {tab === "meds" && (
+          <>
+            <MedsTab />
+            <ReminderCard />
+          </>
+        )}
+        {tab === "report" && <ReportTab />}
+        {tab === "history" && (
+          <>
+            <HealthImportCard />
+            <HistoryTab />
+          </>
+        )}
       </main>
 
       <nav className="tabs">
         {(
           [
             ["today", "혈압노트"],
-            ["meals", "식단"],
-            ["shop", "장보기"],
             ["trend", "추이"],
-            ["more", "약"],
+            ["meds", "약"],
+            ["report", "리포트"],
+            ["history", "기록"],
           ] as [Tab, string][]
         ).map(([k, label]) => (
           <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
@@ -471,39 +479,6 @@ function Chart() {
 function daysBetween(a: string, b: string): number {
   const ms = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
   return Math.round((ms(b) - ms(a)) / 86400000);
-}
-
-/* ---------------- 더보기 (내 약 / 기록·백업) ---------------- */
-function MoreTab() {
-  const [sub, setSub] = useState<"meds" | "report" | "history">("meds");
-  return (
-    <>
-      <div className="week-head">
-        <Seg
-          value={sub}
-          onChange={setSub}
-          options={[
-            { value: "meds", label: "내 약" },
-            { value: "report", label: "진료 리포트" },
-            { value: "history", label: "기록·백업" },
-          ]}
-        />
-      </div>
-      {sub === "meds" && (
-        <>
-          <MedsTab />
-          <ReminderCard />
-        </>
-      )}
-      {sub === "report" && <ReportTab />}
-      {sub === "history" && (
-        <>
-          <HealthImportCard />
-          <HistoryTab />
-        </>
-      )}
-    </>
-  );
 }
 
 /* ---------------- 기록 ---------------- */

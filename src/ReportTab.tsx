@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useBackend } from "./backend";
 import { addDays, average, classify, fmtDate, todayStr, weekStart, type Avg, type Reading } from "./bp";
 import { adherence } from "./MedsTab";
-import { intakeByDay, SODIUM_TARGET } from "./meals";
 import { Seg, StageChip } from "./ui";
 
 const GOAL_SYS = 135;
@@ -63,7 +62,7 @@ async function shareText(title: string, text: string): Promise<string> {
 }
 
 export default function ReportTab() {
-  const { readings, weights, meds, medLogs, plans, checks, ready } = useBackend();
+  const { readings, weights, meds, medLogs, ready } = useBackend();
   const [days, setDays] = useState<14 | 28 | 60>(28);
   const [note, setNote] = useState(loadNote);
   const [msg, setMsg] = useState("");
@@ -88,10 +87,8 @@ export default function ReportTab() {
     const wFirst = ws2[0];
     const wLast = ws2[ws2.length - 1];
     const med = adherence(meds, medLogs, days);
-    const intake = intakeByDay(plans, checks, from, today).filter((d) => d.complete);
-    const avgNa = intake.length ? Math.round(intake.reduce((n, d) => n + d.sodium, 0) / intake.length) : null;
-    return { rows, all, morning, evening, goal, hi, lo, weeks, wFirst, wLast, med, avgNa, naDays: intake.length };
-  }, [readings, weights, meds, medLogs, plans, checks, days, from, today]);
+    return { rows, all, morning, evening, goal, hi, lo, weeks, wFirst, wLast, med };
+  }, [readings, weights, meds, medLogs, days, from, today]);
 
   const activeMeds = meds.filter((m) => m.active);
 
@@ -122,7 +119,6 @@ export default function ReportTab() {
       const diff = Math.round((r.wLast.kg - r.wFirst.kg) * 10) / 10;
       L.push(r.wFirst.date === r.wLast.date ? `체중 ${r.wLast.kg}kg` : `체중 ${r.wFirst.kg}kg → ${r.wLast.kg}kg (${diff > 0 ? "+" : ""}${diff}kg)`);
     }
-    if (r.avgNa !== null) L.push(`식사 나트륨(추정) 하루 평균 약 ${r.avgNa.toLocaleString()}mg (${r.naDays}일 기록)`);
     if (note.trim()) {
       L.push("");
       L.push("진료 때 물어볼 것");
@@ -265,16 +261,6 @@ export default function ReportTab() {
             )
           ) : (
             <span className="muted">기록 없음</span>
-          )}
-        </div>
-        <div className="avg">
-          <span className="avg-label">나트륨</span>
-          {r.avgNa !== null ? (
-            <span>
-              <b>약 {r.avgNa.toLocaleString()}mg</b> <span className="muted">하루 평균 · 목표 {SODIUM_TARGET.toLocaleString()} · {r.naDays}일(추정)</span>
-            </span>
-          ) : (
-            <span className="muted">식단 체크 기록 없음</span>
           )}
         </div>
       </section>
