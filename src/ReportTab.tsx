@@ -133,7 +133,16 @@ export default function ReportTab() {
     setMsg(await shareText("혈압 진료 요약", buildText()));
   }
 
-  function print() {
+  async function print() {
+    setMsg("");
+    if (isNativeApp()) {
+      const native = (window as unknown as { Capacitor?: { Plugins?: { ReportPrint?: { print: () => Promise<void> } } } }).Capacitor?.Plugins?.ReportPrint;
+      if (!native) { setMsg("PDF 저장을 지원하는 최신 APK로 업데이트해 주세요."); return; }
+      document.body.classList.add("print-report");
+      try { await native.print(); }
+      catch { document.body.classList.remove("print-report"); setMsg("PDF 인쇄 화면을 열지 못했어요. 다시 시도해 주세요."); }
+      return;
+    }
     document.body.classList.add("print-report");
     const done = () => {
       document.body.classList.remove("print-report");
@@ -282,11 +291,9 @@ export default function ReportTab() {
         <button className="btn wide" onClick={() => void share()}>
           {typeof navigator.share === "function" || isNativeApp() ? "공유하기 (카톡·메시지)" : "텍스트 복사"}
         </button>
-        {!isNativeApp() && (
-          <button className="btn wide ghost" onClick={print}>
-            인쇄 / PDF 저장
-          </button>
-        )}
+        <button className="btn wide ghost" onClick={() => void print()}>
+          진료용 PDF 뽑기
+        </button>
         {msg && <p className="hint">{msg}</p>}
       </div>
       <p className="hint">가정에서 잰 기록의 요약이며 진단이 아니에요. 진료 때 보여주는 참고 자료로 쓰세요.</p>
