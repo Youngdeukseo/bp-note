@@ -628,7 +628,7 @@ function PrintReport() {
   const { readings, weights } = useBackend();
   const today = todayStr();
   const from = addDays(today, -29);
-  const rows = sortDesc(readings).filter((r) => r.date >= from);
+  const rows = sortDesc(readings).filter((r) => r.date >= from).reverse();
   const a7 = average(readings, 7);
   const a30 = average(readings, 30);
   return (
@@ -656,7 +656,6 @@ function PrintReport() {
             <th>이완기</th>
             <th>맥박</th>
             <th>약</th>
-            <th>메모</th>
           </tr>
         </thead>
         <tbody>
@@ -668,7 +667,6 @@ function PrintReport() {
               <td>{r.dia}</td>
               <td>{r.pulse ?? ""}</td>
               <td>{r.meds ? "O" : ""}</td>
-              <td>{r.note ?? ""}</td>
             </tr>
           ))}
         </tbody>
