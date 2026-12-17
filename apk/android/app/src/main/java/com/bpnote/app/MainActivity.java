@@ -21,6 +21,10 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ReportPrintPlugin.class);
         super.onCreate(savedInstanceState);
+        // Refresh web assets only; preserve cookies, localStorage and health records.
+        getBridge().getWebView().getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+        getBridge().getWebView().clearCache(true);
+        getBridge().getWebView().reload();
     }
 
     @CapacitorPlugin(name = "ReportPrint")
