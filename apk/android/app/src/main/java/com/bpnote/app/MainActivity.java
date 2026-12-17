@@ -1,6 +1,12 @@
 package com.bpnote.app;
 
 import android.os.Bundle;
+import android.app.Activity;
+import android.content.Intent;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import android.content.Context;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
@@ -19,6 +25,32 @@ public class MainActivity extends BridgeActivity {
 
     @CapacitorPlugin(name = "ReportPrint")
     public static class ReportPrintPlugin extends Plugin {
+        @PluginMethod
+        public void saveBackup(PluginCall call) {
+            String data = call.getString("data");
+            if (data == null) { call.reject("Missing backup"); return; }
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, call.getString("filename", "bp-note-backup.json"));
+            try { startActivityForResult(call, intent, "backupResult"); }
+            catch (Exception e) { call.reject("Unable to open file picker", e); }
+        }
+
+        @ActivityCallback
+        private void backupResult(PluginCall call, ActivityResult result) {
+            if (call == null) return;
+            if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                call.reject("cancelled"); return;
+            }
+            try (OutputStream out = getContext().getContentResolver().openOutputStream(result.getData().getData(), "wt")) {
+                if (out == null) { call.reject("Unable to open file"); return; }
+                out.write(call.getString("data", "").getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                call.resolve();
+            } catch (Exception e) { call.reject("Unable to save backup", e); }
+        }
+
         @PluginMethod
         public void print(PluginCall call) {
             getActivity().runOnUiThread(() -> {
