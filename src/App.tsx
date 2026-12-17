@@ -492,13 +492,41 @@ function HistoryTab() {
   const dates = [...new Set(sorted.map((r) => r.date))];
   const [msg, setMsg] = useState("");
 
-  function backup() {
-    const blob = new Blob([JSON.stringify({ readings, weights }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `bp-note-backup-${todayStr()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+  const native = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { ReportPrint?: { print: () => Promise<void>; saveBackup: (o: { data: string; filename: string }) => Promise<void> } } } }).Capacitor;
+
+  async function printHistory() {
+    setMsg("");
+    document.body.classList.remove("print-report");
+    try {
+      if (native?.isNativePlatform?.()) {
+        if (!native.Plugins?.ReportPrint) throw new Error("최신 APK로 업데이트해 주세요.");
+        await native.Plugins.ReportPrint.print();
+      } else window.print();
+    } catch { setMsg("인쇄 화면을 열지 못했어요. 최신 APK를 확인해 주세요."); }
+  }
+
+  async function backup() {
+    setMsg("");
+    const data = JSON.stringify({ readings, weights }, null, 2);
+    const filename = `bp-note-backup-${todayStr()}.json`;
+    try {
+      if (native?.isNativePlatform?.()) {
+        if (!native.Plugins?.ReportPrint?.saveBackup) throw new Error("최신 APK로 업데이트해 주세요.");
+        await native.Plugins.ReportPrint.saveBackup({ data, filename });
+        setMsg("백업 파일을 저장했어요.");
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (e) {
+      setMsg(e instanceof Error && /cancel/i.test(e.message) ? "저장을 취소했어요." : "백업 저장에 실패했어요. 최신 APK를 확인해 주세요.");
+    }
   }
 
   async function restore(file: File) {
@@ -526,10 +554,10 @@ function HistoryTab() {
   return (
     <>
       <div className="row gap wrap tools">
-        <button className="btn" onClick={() => window.print()}>
+        <button className="btn" onClick={() => void printHistory()}>
           진료용 인쇄/PDF
         </button>
-        <button className="btn" onClick={backup}>
+        <button className="btn" onClick={() => void backup()}>
           백업 저장
         </button>
         {role === "edit" && (
