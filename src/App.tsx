@@ -655,7 +655,6 @@ function PrintReport() {
             <th>수축기</th>
             <th>이완기</th>
             <th>맥박</th>
-            <th>약</th>
           </tr>
         </thead>
         <tbody>
@@ -666,7 +665,6 @@ function PrintReport() {
               <td>{r.sys}</td>
               <td>{r.dia}</td>
               <td>{r.pulse ?? ""}</td>
-              <td>{r.meds ? "O" : ""}</td>
             </tr>
           ))}
         </tbody>
