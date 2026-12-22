@@ -3,6 +3,7 @@ import { useBackend } from "./backend";
 import { Seg, StageChip } from "./ui";
 import TrendTab from "./TrendTab";
 import AnalysisTab from "./AnalysisTab";
+import ChartHit from "./ChartHit";
 import MedsTab, { MedCheckCard } from "./MedsTab";
 import ReportTab from "./ReportTab";
 import ReminderCard from "./ReminderCard";
@@ -355,6 +356,7 @@ function WeightCard() {
 }
 
 function WeightChart({ weights }: { weights: Weight[] }) {
+  const [pick, setPick] = useState<string | null>(null);
   const pts = [...weights].reverse().slice(-12);
   if (pts.length < 2) return null;
   const W = 320, H = 110, L = 30, R = 8, T = 10, B = 20;
@@ -363,8 +365,10 @@ function WeightChart({ weights }: { weights: Weight[] }) {
   const hi = Math.ceil(Math.max(...vals) + 1);
   const X = (i: number) => L + (i / (pts.length - 1)) * (W - L - R);
   const Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const chosen = pts.find(p => p.id === pick);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="체중 추이" className="chart wchart">
+    <>
+    <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="체중 추이" className="chart wchart">
       {[lo, hi].map((v) => (
         <g key={v}>
           <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} className="grid" />
@@ -383,7 +387,10 @@ function WeightChart({ weights }: { weights: Weight[] }) {
       <text x={X(pts.length - 1)} y={H - 5} className="axis" textAnchor="end">
         {fmtDate(pts[pts.length - 1].date).split(" ")[0]}
       </text>
+      <ChartHit xs={pts.map((_,i)=>X(i))} labels={pts.map(p=>p.date+" 체중 "+p.kg+"kg")} left={L} right={W-R} top={T} bottom={H-B} selected={chosen?pts.indexOf(chosen):null} onPick={i=>setPick(pts[i].id)} />
     </svg>
+    {chosen&&<div className="chart-pick" role="status">{chosen.date} · 체중 <b>{chosen.kg}kg</b></div>}
+    </>
   );
 }
 
@@ -423,6 +430,7 @@ function Summary() {
 
 function Chart() {
   const { readings } = useBackend();
+  const [pick,setPick]=useState<string | null>(null);
   const today = todayStr();
   const DAYS = 14;
   const start = addDays(today, -(DAYS - 1));
@@ -430,7 +438,7 @@ function Chart() {
     .filter((r) => r.date >= start && r.date <= today)
     .map((r) => {
       const di = DAYS - 1 - daysBetween(r.date, today);
-      return { x: di + (r.slot === "evening" ? 0.5 : 0), sys: r.sys, dia: r.dia };
+      return { ...r, x: di + (r.slot === "evening" ? 0.5 : 0) };
     })
     .sort((a, b) => a.x - b.x);
 
@@ -441,6 +449,7 @@ function Chart() {
   const Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const line = (key: "sys" | "dia") => pts.map((p) => `${X(p.x)},${Y(p[key])}`).join(" ");
   const ticks = [0, 3, 6, 9, 13];
+  const chosen=pts.find(p=>p.id===pick);
 
   return (
     <section className="card">
@@ -448,7 +457,7 @@ function Chart() {
       {pts.length === 0 ? (
         <p className="muted">기록이 쌓이면 그래프가 보여요</p>
       ) : (
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="최근 14일 혈압 추이" className="chart">
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="최근 14일 혈압 추이" className="chart">
           {[80, 120, 160].filter((v) => v > lo && v < hi).map((v) => (
             <g key={v}>
               <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} className="grid" />
@@ -472,8 +481,10 @@ function Chart() {
               {fmtDate(addDays(start, t)).split(" ")[0]}
             </text>
           ))}
+          <ChartHit xs={pts.map(p=>X(p.x))} labels={pts.map(p=>p.date+" "+SLOT_LABEL[p.slot]+" "+p.sys+"/"+p.dia)} left={L} right={W-R} top={T} bottom={H-B} selected={chosen?pts.indexOf(chosen):null} onPick={i=>setPick(pts[i].id)} />
         </svg>
       )}
+      {chosen&&<div className="chart-pick" role="status">{chosen.date} {SLOT_LABEL[chosen.slot]} · <b>{chosen.sys}/{chosen.dia}</b>{chosen.pulse!=null&&" · 맥박 "+chosen.pulse}</div>}
       <div className="legend">
         <span className="k-sys">● 수축기</span>
         <span className="k-dia">● 이완기</span>

@@ -226,3 +226,11 @@ table.mini th { color: var(--muted); font-weight: 600; font-size: 13px; }
 .analysis-distribution i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 .analysis-details, .analysis-root details { font-size: 14px; margin-top: 10px; }
 .analysis-root summary { cursor: pointer; color: var(--teal); padding: 6px 0; }
+.goal-input { grid-template-columns: 1fr 1fr auto; align-items: end; }
+.goal-input label { min-width: 0; }
+.goal-input .btn { min-height: 48px; }
+.lifestyle-metrics {grid-template-columns: repeat(3,minmax(0,1fr));}
+.lifestyle-metrics strong {font-size:clamp(14px,4vw,19px);}
+.chart-hit { cursor:pointer; fill:transparent; stroke:transparent; }
+.chart-hit:focus {stroke:#0f766e;stroke-width:1;outline:none;}
+.chart-pick { background:#f0fdfa;border-radius:10px;padding:10px;margin-top:8px;font-size:14px; }

@@ -3,6 +3,7 @@ import { useBackend } from "./backend";
 import { analyze, aboveHome, bmiOf, severe, type Range } from "./analysis";
 import { fmtDate, SLOT_LABEL, todayStr, type Reading } from "./bp";
 import { Seg } from "./ui";
+import LifestyleCard, { GoalCard } from "./LifestyleCard";
 
 const HEIGHT_KEY = "bp.analysis.height.v1";
 const n = (v: number | null) => v === null ? "—" : v.toFixed(1);
@@ -18,7 +19,7 @@ function Details({ rows }: { rows: Reading[] }) {
 }
 
 export default function AnalysisTab() {
-  const { readings, weights } = useBackend();
+  const { readings, weights, role, syncAnalysis } = useBackend();
   const [range, setRange] = useState<Range>(30);
   const [savedHeight, setSavedHeight] = useState(loadHeight);
   const [height, setHeight] = useState(savedHeight);
@@ -37,7 +38,7 @@ export default function AnalysisTab() {
     e.preventDefault();
     const cm = Number(height);
     if (!Number.isFinite(cm) || cm < 100 || cm > 250) { setMessage("키를 100~250cm 사이로 입력해 주세요."); return; }
-    try { localStorage.setItem(HEIGHT_KEY, String(cm)); setSavedHeight(String(cm)); setMessage("키를 저장했어요."); }
+    try { localStorage.setItem(HEIGHT_KEY, String(cm)); setSavedHeight(String(cm)); setMessage("키를 저장했어요."); void syncAnalysis?.({rows:[],height:cm}).catch(()=>setMessage("키 저장 완료 · 드라이브 백업 동기화 실패")); }
     catch { setMessage("이 기기에 저장하지 못했어요."); }
   }
   return <div className="analysis-root">
@@ -96,7 +97,7 @@ export default function AnalysisTab() {
       {message && <p role="status" className="hint">{message}</p>}
       <div className="analysis-metrics"><div><small>최근 체중</small><strong>{a.latest ? a.latest.kg+" kg" : "—"}</strong><small>{a.latest ? a.latest.date : "체중 기록 없음"}</small></div><div><small>성인 BMI (kg/m²)</small><strong>{bmi ? n(bmi.value) : "—"}</strong><small>{bmi?.label ?? "키와 체중 필요"}</small></div></div>
       {first && last && first.date !== last.date && <p>선택 기간 체중: {first.kg} → {last.kg} kg ({delta(last.kg-first.kg)} kg)</p>}
-      <p className="hint">키는 이 기기에만 저장하며 BMI는 선택 기간과 관계없이 최근 체중으로 계산해요. 한국 성인 BMI 분류이며 체성분, 임신 여부 등은 반영하지 못합니다.</p>
+      <p className="hint">키는 기존 드라이브 백업에 포함되며 BMI는 선택 기간과 관계없이 최근 체중으로 계산해요. 한국 성인 BMI 분류이며 체성분, 임신 여부 등은 반영하지 못합니다.</p>
     </section>
     <section className="card"><h2>체중과 혈압의 관계</h2>
       {a.correlation.sys === null && a.correlation.dia === null ? <p className="muted">비교 가능한 주 {a.correlation.count}개. 체중 변화가 있고 혈압을 3일 이상 측정한 완전한 주가 8개 이상이어야 상관계수를 표시합니다. 90일 또는 전체를 선택해 보세요.</p> : <>
@@ -106,6 +107,8 @@ export default function AnalysisTab() {
       </>}
       <p className="hint">통계적 연관성만 표시하며 약물, 활동, 측정 조건 등은 보정하지 않으므로 인과관계나 치료 효과를 의미하지 않습니다.</p>
     </section>
+    {role === "edit" && <GoalCard rows={a.rows}/>}
+    <LifestyleCard range={range}/>
     <section className="card"><h2>분석 기준 및 안내</h2><p className="hint">성인 가정혈압 기록을 요약하며 진단, 위험도 예측 및 약 변경을 위한 기능이 아닙니다. 개인 목표는 의료진과 상의하세요.</p><ul className="plain"><li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9930285/" target="_blank" rel="noreferrer">대한고혈압학회 2022 진료지침</a></li><li><a href="https://general.kosso.or.kr/html/user/core/view/reaction/main/kosso/inc/data/guideline2022_vol8.pdf" target="_blank" rel="noreferrer">대한비만학회 2022 진료지침</a></li><li><a href="https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure/" target="_blank" rel="noreferrer">미국심장협회 혈압 응급 안내</a></li><li><a href="https://www.heart.org/en/health-topics/arrhythmia/about-arrhythmia/tachycardia--fast-heart-rate" target="_blank" rel="noreferrer">미국심장협회 안정 시 맥박 안내</a></li></ul></section>
   </div>;
 }

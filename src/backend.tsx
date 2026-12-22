@@ -4,6 +4,9 @@ import { makeFunctionReference } from "convex/server";
 import { addDays, todayStr, weekStart, type Check, type Med, type MedLog, type Reading, type Slot, type Weight } from "./bp";
 import type { Plan, PlanDay } from "./meals";
 
+import type { Goal } from "./lifestyle";
+
+export type AnalysisBackup = {rows:{date:string;sleep?:number;steps?:number;workouts?:number}[];height?:number;goal?:Goal|null};
 export type Role = "edit" | "view";
 export type NewReading = Omit<Reading, "id">;
 export type NewWeight = Omit<Weight, "id">;
@@ -28,6 +31,7 @@ interface Backend {
   saveMed: (m: NewMed) => Promise<void>;
   removeMed: (id: string) => Promise<void>;
   setMedLog: (date: string, medId: string, slot: Slot, taken: boolean) => Promise<void>;
+  syncAnalysis?: (data:AnalysisBackup)=>Promise<void>;
   backupNow?: () => Promise<void>; // 클라우드 모드에서만
   logout?: () => void;
 }
@@ -146,6 +150,7 @@ const setMedLogRef = makeFunctionReference<
   null
 >("extra:setMedLog");
 
+const syncAnalysisRef=makeFunctionReference<"mutation",{code:string}&AnalysisBackup,null>("lifestyle:sync");
 const backupNowRef = makeFunctionReference<"action", { code: string }, { ok: boolean; reason?: string }>("backup:now");
 
 const CODE_KEY = "bp.code";
@@ -165,6 +170,7 @@ export function CloudBackend({ children }: { children: ReactNode }) {
   const removeMedM = useMutation(removeMedRef);
   const setMedLogM = useMutation(setMedLogRef);
   const backupNowA = useAction(backupNowRef);
+  const syncAnalysisM=useMutation(syncAnalysisRef);
 
   const logout = useCallback(() => {
     localStorage.removeItem(CODE_KEY);
@@ -192,13 +198,14 @@ export function CloudBackend({ children }: { children: ReactNode }) {
       saveMed: async (m) => void (await saveMedM(clean({ code, ...m }))),
       removeMed: async (id) => void (await removeMedM({ code, id })),
       setMedLog: async (date, medId, slot, taken) => void (await setMedLogM({ code, date, medId, slot, taken })),
+      syncAnalysis: async (data) => void (await syncAnalysisM(clean({code,...data}))),
       backupNow: async () => {
         const r = await backupNowA({ code });
         if (!r.ok) throw new Error(r.reason === "not-configured" ? "드라이브 백업이 설정되지 않았어요" : "저장하지 못했어요");
       },
       logout,
     };
-  }, [data, extra, code, backupNowA, saveM, removeM, saveWM, removeWM, savePlanM, setCheckM, saveMedM, removeMedM, setMedLogM, logout]);
+  }, [data, extra, code, syncAnalysisM, backupNowA, saveM, removeM, saveWM, removeWM, savePlanM, setCheckM, saveMedM, removeMedM, setMedLogM, logout]);
 
   if (!code || data === null) {
     return (
