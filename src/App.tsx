@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useBackend } from "./backend";
 import { Seg, StageChip } from "./ui";
 import TrendTab from "./TrendTab";
+import AnalysisTab from "./AnalysisTab";
 import MedsTab, { MedCheckCard } from "./MedsTab";
 import ReportTab from "./ReportTab";
 import ReminderCard from "./ReminderCard";
@@ -25,7 +26,7 @@ import {
   type Weight,
 } from "./bp";
 
-type Tab = "today" | "trend" | "meds" | "report" | "history";
+type Tab = "today" | "trend" | "meds" | "report" | "history" | "analysis";
 
 export default function App() {
   const { role, mode } = useBackend();
@@ -47,6 +48,7 @@ export default function App() {
       <main>
         {tab === "today" && <TodayTab />}
         {tab === "trend" && <TrendTab />}
+        {tab === "analysis" && <AnalysisTab />}
         {tab === "meds" && (
           <>
             <MedsTab />
@@ -68,6 +70,7 @@ export default function App() {
           [
             ["today", "혈압노트"],
             ["trend", "추이"],
+            ["analysis", "분석"],
             ["meds", "약"],
             ["report", "리포트"],
             ["history", "기록"],
