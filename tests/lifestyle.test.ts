@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {backupRows,emptyLifestyle,goalResult,lifestyleStats,monthlyStats,sleepByWake,stepsByDay,syncLifestyle,validGoal,workoutByDay} from "../src/lifestyle";
+import type {Reading} from "../src/bp";
+const sample=(startDate:string,endDate:string)=>({startDate,endDate});
+const sleep=sleepByWake([sample("2026-12-20T22:00:00+09:00","2026-12-21T06:00:00+09:00"),sample("2026-12-20T23:00:00+09:00","2026-12-21T07:00:00+09:00"),sample("2026-12-21T14:00:00+09:00","2026-12-21T15:00:00+09:00")]);
+assert.deepEqual(sleep,{"2026-12-21":540});
+assert.deepEqual(workoutByDay([sample("2026-12-20T23:30:00+09:00","2026-12-21T00:30:00+09:00"),sample("2026-12-21T00:00:00+09:00","2026-12-21T01:00:00+09:00")]),{"2026-12-20":30,"2026-12-21":60});
+const step={...sample("2026-12-21T00:00:00+09:00","2026-12-22T00:00:00+09:00"),value:0,unit:"count"};
+assert.deepEqual(stepsByDay([step]),{"2026-12-21":0});
+const r=(date:string,sys:number,dia:number):Reading=>({id:date,date,sys,dia,slot:"morning",meds:false});
+const readings=[r("2026-11-22",135,85),r("2026-11-23",150,90),r("2026-12-21",130,80),r("2026-12-22",135,85),r("2026-12-23",145,90)];
+const m=monthlyStats(readings,"2026-12","2026-12-22");
+assert.equal(m.current.length,2);assert.equal(m.prior.length,1);assert.equal(m.priorEnd,"2026-11-22");
+assert.equal(goalResult(m.current,{sys:135,dia:85}).rate,100);
+assert.equal(validGoal(120,120),false);
+const data={...emptyLifestyle(),sleep,steps:{"2026-12-21":0},workouts:{"2026-12-21":60}};
+assert.equal(lifestyleStats(data,readings,"2026-12-01","2026-12-22")[1].pairs[0].date,"2026-12-22");
+assert.equal(lifestyleStats(data,readings,"","2026-12-22")[0].sys,null);
+assert.deepEqual(backupRows(data),[{date:"2026-12-21",sleep:540,steps:0,workouts:60}]);
+(async()=>{
+ let authCalls=0, checkCalls=0;
+ const hp={isAvailable:async()=>({available:true}),requestAuthorization:async(o:any)=>{authCalls++;assert.deepEqual(o.write,[]);return {readAuthorized:["sleep","steps","workouts"]};},checkAuthorization:async()=>{checkCalls++;return {readAuthorized:["steps"]};},readSamples:async()=>({samples:[sample("2026-12-20T22:00:00+09:00","2026-12-21T06:00:00+09:00")]}),queryAggregated:async(o:any)=>{assert.equal(o.endDate,"2026-12-21T15:00:00.000Z");return {samples:[step]};},queryWorkouts:async()=>({workouts:[]})};
+ const a=await syncLifestyle(emptyLifestyle(),true,hp as any,new Date("2026-12-22T10:00:00+09:00"));
+ assert.equal(a.result.sleep["2026-12-21"],480);assert.equal(a.result.steps["2026-12-21"],0);
+ const b=await syncLifestyle(a.result,false,hp as any,new Date("2026-12-22T10:00:00+09:00"));
+ assert.equal(authCalls,1);assert.equal(checkCalls,1);assert.deepEqual(b.result.sleep,{});assert.equal(b.result.steps["2026-12-21"],0);
+ console.log("v1.7 sleep overlap, workout midnight, zero/missing, monthly, goals, pairing, backups, permission tests PASS");
+})().catch(e=>{console.error(e);process.exit(1)});

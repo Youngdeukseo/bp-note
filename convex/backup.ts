@@ -12,7 +12,11 @@ export const dump = internalQuery({
     const meds = await ctx.db.query("meds").collect();
     const medLogs = await ctx.db.query("medLogs").collect();
     const plans = await ctx.db.query("plans").collect();
+    const lifestyle = await ctx.db.query("lifestyle").collect();
+    const profile = await ctx.db.query("analysisProfile").first();
     return {
+      lifestyle: lifestyle.map(({date,sleep,steps,workouts})=>({date,sleep:sleep??null,steps:steps??null,workouts:workouts??null})),
+      profile: profile ? {height:profile.height??null,goal:profile.goal??null} : null,
       readings: readings.map((r) => ({
         date: r.date, slot: r.slot, sys: r.sys, dia: r.dia, pulse: r.pulse ?? null, meds: r.meds, note: r.note ?? "",
       })),
@@ -45,8 +49,8 @@ export const toDrive = internalAction({
       body: JSON.stringify({ token, exportedAt: new Date().toISOString(), data }),
     });
     const text = await res.text();
-    console.log("drive backup:", res.status, text.slice(0, 200));
-    if (!res.ok || !text.includes('"ok":true')) throw new Error("백업 실패: " + res.status + " " + text.slice(0, 200));
+    console.log("drive backup:", res.status);
+    if (!res.ok || !text.includes('"ok":true')) throw new Error("백업 실패: " + res.status);
     return { ok: true };
   },
 });

@@ -35,6 +35,8 @@ export default defineSchema({
     slot: v.union(v.literal("morning"), v.literal("evening")),
     taken: v.boolean(),
   }).index("by_date_med_slot", ["date", "medId", "slot"]),
+  lifestyle: defineTable({date:v.string(),sleep:v.optional(v.number()),steps:v.optional(v.number()),workouts:v.optional(v.number())}).index("by_date",["date"]),
+  analysisProfile: defineTable({height:v.optional(v.number()),goal:v.optional(v.union(v.null(),v.object({sys:v.number(),dia:v.number()})))}),
   weights: defineTable({
     date: v.string(),
     kg: v.number(),

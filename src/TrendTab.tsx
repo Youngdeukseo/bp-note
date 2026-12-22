@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useBackend } from "./backend";
 import { SLOT_LABEL, addDays, average, classify, fmtDate, todayStr, type Reading } from "./bp";
 import { Seg, StageChip } from "./ui";
+import ChartHit from "./ChartHit";
 
 const RANK: Record<string, number> = { ok: 0, elev: 1, pre: 2, s1: 3, s2: 4, crisis: 5 };
 const GOAL_SYS = 135;
@@ -176,6 +177,7 @@ function CalendarView() {
 function GraphView() {
   const { readings } = useBackend();
   const [range, setRange] = useState<7 | 30 | 90>(30);
+  const [picked,setPicked]=useState<string | null>(null);
   const today = todayStr();
   const from = addDays(today, -(range - 1));
   const rows = readings.filter((r) => r.date >= from && r.date <= today);
@@ -183,6 +185,7 @@ function GraphView() {
 
   const pts = [...map.entries()]
     .map(([d, rs]) => ({
+      date:d,
       x: Math.round((Date.parse(d) - Date.parse(from)) / 86400000),
       sys: Math.round(rs.reduce((a, r) => a + r.sys, 0) / rs.length),
       dia: Math.round(rs.reduce((a, r) => a + r.dia, 0) / rs.length),
@@ -201,6 +204,7 @@ function GraphView() {
   const morning = average(readings, range, "morning");
   const evening = average(readings, range, "evening");
   const rate = goalRate(rows);
+  const chosen=pts.find(p=>p.date===picked);
 
   return (
     <>
@@ -220,7 +224,7 @@ function GraphView() {
         {pts.length === 0 ? (
           <p className="muted">이 기간에는 기록이 없어요</p>
         ) : (
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`최근 ${range}일 혈압 추이`} className="chart">
+          <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`최근 ${range}일 혈압 추이`} className="chart">
             {[80, 120, 160].filter((v) => v > lo && v < hi).map((v) => (
               <g key={v}>
                 <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} className="grid" />
@@ -244,8 +248,10 @@ function GraphView() {
                 {fmtDate(addDays(from, t)).split(" ")[0]}
               </text>
             ))}
+            <ChartHit xs={pts.map(p=>X(p.x))} labels={pts.map(p=>p.date+" 평균 "+p.sys+"/"+p.dia)} left={L} right={W-R} top={T} bottom={H-B} selected={chosen?pts.indexOf(chosen):null} onPick={i=>setPicked(pts[i].date)}/>
           </svg>
         )}
+        {chosen&&<div className="chart-pick" role="status"><b>{chosen.date} 평균 {chosen.sys}/{chosen.dia}</b>{(map.get(chosen.date)??[]).map(r=><div key={r.id}>{SLOT_LABEL[r.slot]} {r.sys}/{r.dia}{r.pulse!=null&&" · 맥박 "+r.pulse}</div>)}</div>}
         <div className="legend">
           <span className="k-sys">● 수축기</span>
           <span className="k-dia">● 이완기</span>

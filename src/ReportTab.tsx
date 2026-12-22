@@ -3,6 +3,7 @@ import { useBackend } from "./backend";
 import { addDays, average, classify, fmtDate, todayStr, weekStart, type Avg, type Reading } from "./bp";
 import { adherence } from "./MedsTab";
 import { Seg, StageChip } from "./ui";
+import MonthlyReport from "./MonthlyReport";
 
 const GOAL_SYS = 135;
 const GOAL_DIA = 85;
@@ -273,6 +274,8 @@ export default function ReportTab() {
           )}
         </div>
       </section>
+
+      <MonthlyReport />
 
       <section className="card">
         <h2>진료 때 물어볼 것</h2>

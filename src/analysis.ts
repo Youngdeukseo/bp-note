@@ -22,7 +22,7 @@ export function bmiOf(kg: number, cm: number) {
   const label = value < 18.5 ? "저체중" : value < 23 ? "정상 범위" : value < 25 ? "비만 전단계" : value < 30 ? "1단계 비만" : value < 35 ? "2단계 비만" : "3단계 비만";
   return { value, label };
 }
-function pearson(x: number[], y: number[]) {
+export function pearson(x: number[], y: number[]) {
   if (x.length < 8 || x.length !== y.length) return null;
   const mx = mean(x), my = mean(y);
   const dx = x.map(v => v - mx), dy = y.map(v => v - my);

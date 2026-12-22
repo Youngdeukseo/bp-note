@@ -65,6 +65,7 @@ function writeSheet_(folder, d) {
     sh.autoResizeColumns(1, 4);
   });
   writeAnalysis_(ss, d);
+  if (Array.isArray(d.lifestyle)) writeLifestyle_(ss, d);
   const first = ss.getSheetByName("Sheet1") || ss.getSheetByName("시트1");
   if (first && ss.getSheets().length > 1) ss.deleteSheet(first);
 }
@@ -227,4 +228,18 @@ function writeAnalysis_(ss, d) {
 
   sh.setColumnWidth(1, 150);
   sh.setFrozenRows(0);
+}
+
+// v1.7: optional daily totals and analysis settings, separate tabs.
+function writeLifestyle_(ss, d) {
+  const rows = d.lifestyle.slice().sort(cmp_).map(function(r) {
+    return [ser_(r.date), r.sleep == null ? "" : r.sleep, r.steps == null ? "" : r.steps, r.workouts == null ? "" : r.workouts];
+  });
+  put_(ss, "생활습관", ["날짜", "수면 세션(분)", "걸음 수", "운동 세션(분)"], rows);
+  const sh = ss.getSheetByName("생활습관");
+  if (rows.length) sh.getRange(2, 1, rows.length, 1).setNumberFormat("yyyy-mm-dd");
+  sh.autoResizeColumns(1,4);
+  const p = d.profile || {}, g = p.goal || {};
+  put_(ss, "개인 목표", ["키(cm)", "수축기 목표 이하", "이완기 목표 이하"], [[p.height == null ? "" : p.height, g.sys == null ? "" : g.sys, g.dia == null ? "" : g.dia]]);
+  ss.getSheetByName("개인 목표").autoResizeColumns(1,3);
 }
