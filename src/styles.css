@@ -198,3 +198,31 @@ table.mini th { color: var(--muted); font-weight: 600; font-size: 13px; }
 .stage-list li .muted { font-size: 12px; text-align: right; }
 .stage-list li.on { font-weight: 700; background: #f1f5f9; }
 .stage-list li em { font-style: normal; color: var(--teal); font-size: 12px; margin-left: 4px; }
+
+/* 분석 */
+.tabs button { min-width: 0; font-size: clamp(12px, 3.4vw, 15px); white-space: nowrap; }
+.analysis-root .seg { width: 100%; }
+.analysis-root .seg button { flex: 1; padding: 8px 4px; }
+.analysis-root p { font-size: 14px; line-height: 1.55; }
+.analysis-root .hint { font-size: 13px; }
+.analysis-root .field input { min-width: 0; flex: 1; }
+.analysis-root .field .btn { flex: none; }
+.analysis-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.analysis-metrics > div { min-width: 0; background: #f6fbfa; border-radius: 12px; padding: 10px; }
+.analysis-metrics small { display: block; color: var(--muted); font-size: 12px; }
+.analysis-metrics strong { display: block; font-size: clamp(17px, 4.7vw, 23px); font-variant-numeric: tabular-nums; margin: 4px 0; overflow-wrap: anywhere; }
+.analysis-summary { border-radius: 12px; background: #ecfdf5; color: #115e59; padding: 12px; margin-top: 12px; }
+.analysis-summary.elevated { background: #fff7ed; color: #9a3412; }
+.analysis-summary p { margin: 6px 0 0; }
+.analysis-bar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; margin: 12px 0; background: #e2e8f0; }
+.analysis-bar div, .analysis-distribution i.good { background: #0f766e; }
+.analysis-bar span, .analysis-distribution i.high { background: #c2410c; }
+.analysis-distribution { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.analysis-distribution button { min-width: 0; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: white; padding: 10px 7px; font-size: 13px; color: var(--text); cursor: pointer; }
+.analysis-distribution button[aria-pressed="true"] { border-color: var(--teal); background: #f0fdfa; }
+.analysis-distribution b, .analysis-distribution small { display: block; margin-top: 4px; }
+.analysis-distribution b { font-size: 19px; }
+.analysis-distribution small { color: var(--muted); }
+.analysis-distribution i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.analysis-details, .analysis-root details { font-size: 14px; margin-top: 10px; }
+.analysis-root summary { cursor: pointer; color: var(--teal); padding: 6px 0; }
